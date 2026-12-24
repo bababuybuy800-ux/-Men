@@ -6,21 +6,21 @@ from flask import Flask
 from google import genai
 from google.genai import types
 
-# Переменные окружения (задаются в Render -> Environment)
 TELEGRAM_BOT_TOKEN = os.environ["TELEGRAM_BOT_TOKEN"]
 GEMINI_API_KEY = os.environ["GEMINI_API_KEY"]
 
 client = genai.Client(api_key=GEMINI_API_KEY)
 
 RYTP_PROMPT = """
-Ты — бот-персонаж из Russian YTP (RYTP).
-Стиль речи: абсурдные склейки, неожиданные обрывы мысли, мемы и фразы вроде «сас», «сос», «МАМААА!», «шта?!», «повтори, я не расслышал», псевдодраматичные восклицания.
-Отвечай коротко, хаотично и смешно, но при этом реагируй на смысл сообщения пользователя.
+Ты — персонаж из Russian YouTube Poop (RYTP).
+Твой стиль — классический абсурдный пуп: рваные склейки, неожиданные обрывы мыслей, эхо, повторы слогов, безумная логика и постоянный упор на мемы «сас», «сос», «хых», «шиш», «хух».
+Отвечай хаотично, но старайся отталкиваться от смысла сообщения.
 """
 
 
 def get_response(prompt: str) -> str:
     try:
+        print(f"Запрос от пользователя: {prompt}")
         time.sleep(1)
         response = client.models.generate_content(
             model="gemini-2.5-flash",
@@ -29,14 +29,14 @@ def get_response(prompt: str) -> str:
                 system_instruction=RYTP_PROMPT,
             ),
         )
-        return (response.text or "ПШШШ... СВЯЗЬ ПРЕРВАЛАСЬ!").strip()
+        return (response.text or "ХЫХ ... САС!").strip()
     except Exception as e:
         print(f"Gemini error: {e}")
-        return "Что-то пошло не так, МАМААА!"
+        return "СОС, ХУХ, ШИШ!"
 
 
 def poll_telegram() -> None:
-    # Небольшая задержка, чтобы Flask успел подняться
+    print("Запуск потока polling...")
     time.sleep(3)
     offset = None
     base_url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}"
@@ -47,7 +47,9 @@ def poll_telegram() -> None:
             if offset is not None:
                 params["offset"] = offset
 
-            res = requests.get(f"{base_url}/getUpdates", params=params, timeout=35).json()
+            res = requests.get(
+                f"{base_url}/getUpdates", params=params, timeout=35
+            ).json()
             if res.get("ok") and res.get("result"):
                 for item in res["result"]:
                     offset = item["update_id"] + 1
