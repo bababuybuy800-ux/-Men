@@ -1,4 +1,3 @@
-import os
 import time
 from threading import Thread
 import requests
@@ -17,11 +16,9 @@ RYTP_PROMPT = """
 Отвечай хаотично, но старайся отталкиваться от смысла сообщения.
 """
 
-
 def get_response(prompt: str) -> str:
+
     try:
-        print(f"Запрос от пользователя: {prompt}")
-        time.sleep(1)
         response = client.models.generate_content(
             model="gemini-2.5-flash",
             contents=prompt,
@@ -29,17 +26,21 @@ def get_response(prompt: str) -> str:
                 system_instruction=RYTP_PROMPT,
             ),
         )
-        return (response.text or "ХЫХ ... САС!").strip()
+        return (response.text or "ХЫХ... САС!").strip()
     except Exception as e:
         print(f"Gemini error: {e}")
         return "СОС, ХУХ, ШИШ!"
 
 
 def poll_telegram() -> None:
-    print("Запуск потока polling...")
-    time.sleep(3)
     offset = None
     base_url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}"
+
+    # Принудительно сбрасываем старый вебхук, если он был
+    try:
+        requests.get(f"{base_url}/deleteWebhook", params={"drop_pending_updates": False}, timeout=10)
+    except Exception:
+        pass
 
     while True:
         try:
@@ -50,6 +51,7 @@ def poll_telegram() -> None:
             res = requests.get(
                 f"{base_url}/getUpdates", params=params, timeout=35
             ).json()
+
             if res.get("ok") and res.get("result"):
                 for item in res["result"]:
                     offset = item["update_id"] + 1
@@ -66,7 +68,6 @@ def poll_telegram() -> None:
                             timeout=15,
                         )
         except Exception as e:
-            print(f"Telegram error: {e}")
             time.sleep(5)
 
 
@@ -79,13 +80,9 @@ def health():
     return "Bot is running", 200
 
 
-def start_background_bot() -> None:
+if __name__ == "__main__":
     bot_thread = Thread(target=poll_telegram, daemon=True)
     bot_thread.start()
 
-
-start_background_bot()
-
-if __name__ == "__main__":
     port = int(os.environ.get("PORT", 10000))
     app.run(host="0.0.0.0", port=port, use_reloader=False)
